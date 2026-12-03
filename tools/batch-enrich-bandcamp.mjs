@@ -45,6 +45,9 @@ function extractFromHtml(html) {
   const tralbum = JSON.parse(decode(attribute[1]));
   return {
     itemType: tralbum.item_type,
+    artist: tralbum.artist ?? null,
+    // On a track page this is the track's name
+    album: tralbum.current?.title ?? null,
     releaseDate: tralbum.current?.release_date ?? tralbum.album_release_date ?? null,
     durations: (tralbum.trackinfo ?? []).map(track => track.duration),
     tags: [...html.matchAll(/<a\s+class="tag"[^>]*>([\s\S]*?)<\/a>/g)].map(match => strip(match[1])),
