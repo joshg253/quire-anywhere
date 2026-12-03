@@ -56,13 +56,16 @@ async function initialize() {
   if (defaultOrgId && defaultProjId) {
     $("#proj-select").val(`${defaultOrgId}/${defaultProjId}`);
   }
-  showDefaultProjectSelect();
-  if (!defaultProjId) {
+  // Nothing saved, or the saved project is no longer available
+  const missing = !$("#proj-select").val();
+  if (missing) {
+    $("#proj-option-default").prop("selected", true);
     $('a[href="#tab-global"]').tab("show");  // where the "select a project" warning is
   }
+  showDefaultProjectSelect();
   await initializeSiteRules();
   await renderAdapters();
-  validateDefaultProjectSelect(!(defaultOrgId || defaultProjId));
+  validateDefaultProjectSelect(missing);
 }
 
 function showDefaultProjectSelect() {
