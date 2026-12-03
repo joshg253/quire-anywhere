@@ -10,11 +10,11 @@ function extractSpotifyData() {
   if (lines.length < 2 || (!isPlaylist && dot < 2)) {
     return null;
   }
-  // First line: the type (Album, Single, EP, Playlist), then the name. On albums the artists follow, up to the dot before the year; several
-  // artists are separated by dots or commas of their own.
+  // First line: the type (Album, Single, EP, Playlist), then the name. On albums the artists follow, up to the dot before the year (without a year,
+  // up to the song count). Several artists are separated by dots or commas of their own.
   const songs = lines.findIndex((line, i) => i > 1 && /^\d[\d,]* songs?\b/.test(line));  // the header ends here
   const yearLine = lines.findIndex((line, i) => i > 2 && (songs < 0 || i < songs) && lines[i - 1] === "•" && /^(19|20)\d\d$/.test(line));
-  const artistsEnd = yearLine > 0 ? yearLine - 1 : dot;
+  const artistsEnd = yearLine > 0 ? yearLine - 1 : songs > 0 ? songs : dot;
   const artists = isPlaylist ? [] : [...new Set(lines.slice(2, artistsEnd).filter(line => line !== "•" && line !== ","))];
   // The total length follows "<n> songs", e.g. "18 songs , 1 hr 36 min" ("about 1 hr 45 min" on playlists)
   const length = lines.slice(0, 30).join(" ").match(/\d[\d,]* songs?\W+(?:about\s+)?((?:\d+ (?:hr|min|sec)\s*)+)/)?.[1] ?? "";
@@ -28,7 +28,7 @@ function extractSpotifyData() {
     name: lines[1],
     isPlaylist,
     artist: artists.join(", ") || null,
-    year: isPlaylist ? null : Number(lines[artistsEnd + 1]) || null,
+    year: isPlaylist || yearLine < 0 ? null : Number(lines[yearLine]),
     releaseDate: isNaN(month) ? null : new Date(Date.UTC(Number(fullDate[3]), month, Number(fullDate[2]))).toISOString().slice(0, 10),
     hours: hours ? Number(hours) : 0,
     minutes: minutes ? Number(minutes) : 0,
