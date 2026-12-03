@@ -22,7 +22,7 @@
     </ul>
   </div>
   <div class="mx-auto order-0">
-    <a class="navbar-brand mx-auto">Project Settings</a>
+    <a class="navbar-brand mx-auto">Settings</a>
     <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".dual-collapse2">
       <span class="navbar-toggler-icon"></span>
     </button>
@@ -36,11 +36,22 @@
   </div>
 </nav>
 <div class="container col-6">
+  <ul class="nav nav-tabs mt-3" role="tablist">
+    <li class="nav-item"><a class="nav-link active" id="link-global"
+        data-toggle="tab" href="#tab-global" role="tab" aria-controls="tab-global"
+        aria-selected="true">Global</a></li>
+    <li class="nav-item"><a class="nav-link" id="link-adapters"
+        data-toggle="tab" href="#tab-adapters" role="tab" aria-controls="tab-adapters"
+        aria-selected="false">Adapters</a></li>
+  </ul>
+  <div class="tab-content">
+  <!-- GLOBAL TAB -->
+  <div class="tab-pane active" id="tab-global" role="tabpanel" aria-labelledby="link-global">
   <!-- CHOOSE PROJECT -->
   <form id="settings-form">
     <div class="row">
       <div class="col-12">
-        <h3 class="border-bottom p-2">
+        <h3 class="border-bottom p-2 mt-3">
           Choose Project
         </h3>
       </div>
@@ -85,9 +96,14 @@
     <div class="row">
       <div class="col-12">
         <h3 class="border-bottom p-2 mt-4">Site Rules</h3>
-        <p class="small text-muted">
-          Tasks added from these sites (and their subdomains) go to the chosen project instead of the default one.
-          The most specific site wins. For more control (title, custom fields, tags), enable a Site Adapter below or request one for your site.
+        <p class="small text-muted mb-2">
+          Tasks added from these sites go to the chosen project.
+          <a class="badge badge-pill badge-light border" data-toggle="collapse" href="#rules-help" role="button" aria-expanded="false"
+             aria-label="More about Site Rules">?</a>
+        </p>
+        <p class="small text-muted collapse" id="rules-help">
+          A rule covers the site's subdomains, and the most specific site wins. For more control (title, custom fields, tags), use the
+          Adapters tab or request an adapter for your site.
         </p>
         <table class="table table-sm">
           <tbody id="site-rules-list"></tbody>
@@ -109,36 +125,45 @@
   <div class="row">
     <div class="col-12">
       <h3 class="border-bottom p-2 mt-4">Add Links</h3>
-      <p class="small text-muted">
-        Links the Add Links dialog sets aside: they are listed at the bottom, unchecked, so you can still tick any of them. A host also
-        covers its subdomains.
+      <p class="small text-muted mb-2">
+        Links the Add Links dialog leaves unchecked.
+        <a class="badge badge-pill badge-light border" data-toggle="collapse" href="#links-help" role="button" aria-expanded="false"
+           aria-label="More about Add Links">?</a>
+      </p>
+      <p class="small text-muted collapse" id="links-help">
+        They are listed at the bottom of the dialog, so you can still tick any of them. A host also covers its subdomains, so
+        <code>*.</code> is optional. "The page's own site" means the same host, parent domains and subdomains, but not sibling subdomains;
+        on an adapter site like name.bandcamp.com only the parent domains.
       </p>
       <div class="custom-control custom-checkbox mb-3">
         <input type="checkbox" class="custom-control-input" id="links-same-site" checked>
-        <label class="custom-control-label" for="links-same-site">Set aside links to the page's own site (same host, parent domains
-          and subdomains, but not sibling subdomains; on an adapter site like name.bandcamp.com only the parent domains)</label>
+        <label class="custom-control-label" for="links-same-site">Set aside links to the page's own site</label>
       </div>
       <div class="form-group">
         <label for="links-global">Ignore everywhere (one host per line)</label>
         <textarea class="form-control" id="links-global" rows="4" placeholder="facebook.com"></textarea>
       </div>
       <div class="form-group">
-        <label for="links-by-source">Ignore only when adding from a site (one per line: <code>source: host, host</code>; a host covers its subdomains, so <code>*.</code> is optional)</label>
+        <label for="links-by-source">Ignore only when adding from a site (one per line: <code>source: host, host</code>)</label>
         <textarea class="form-control" id="links-by-source" rows="4" placeholder="bandcamp.com: reddit.com, twitter.com"></textarea>
       </div>
     </div>
   </div>
-  <!-- SITE ADAPTERS -->
+  </div>
+  <!-- ADAPTERS TAB -->
+  <div class="tab-pane" id="tab-adapters" role="tabpanel" aria-labelledby="link-adapters">
   <div id="adapters-container" class="d-none">
     <div class="row">
       <div class="col-12">
-        <h3 class="border-bottom p-2 mt-4">Site Adapters</h3>
+        <h3 class="border-bottom p-2 mt-3">Site Adapters</h3>
         <p class="small text-muted">
           Enable an adapter to fill in task details (due date, estimate, tags, ...) from pages on that site. They are off until enabled.
         </p>
         <div id="adapters-list"></div>
       </div>
     </div>
+  </div>
+  </div>
   </div>
   <br>
   <div class="row">
