@@ -14,6 +14,9 @@ function extractBandcampData() {
   const tralbum = JSON.parse(element.getAttribute("data-tralbum"));
   return {
     itemType: tralbum.item_type,
+    artist: tralbum.artist ?? null,
+    // On a track page this is the track's name
+    album: tralbum.current?.title ?? null,
     releaseDate: tralbum.current?.release_date ?? tralbum.album_release_date ?? null,
     durations: (tralbum.trackinfo ?? []).map(track => track.duration),
     // Bandcamp lists the artist's location as the last tag
@@ -61,7 +64,7 @@ function bandcampTagCandidates(data) {
 // Values for the title and custom field templates.
 function bandcampValues(data) {
   const release = data.releaseDate ? new Date(data.releaseDate) : null;
-  return {year: release && !isNaN(release) ? release.getUTCFullYear() : null};
+  return {artist: data.artist, album: data.album, year: release && !isNaN(release) ? release.getUTCFullYear() : null};
 }
 
 // Referral and campaign tracking only; anything else in the query is left alone in case a page needs it.
@@ -90,8 +93,8 @@ export const BandcampAdapter = {
   extract: extractBandcampData,
   enrich: enrichBandcampData,
   values: bandcampValues,
-  variables: ["title", "year"],
-  defaultTitle: "{title}",
+  variables: ["title", "artist", "album", "year"],
+  defaultTitle: "{artist} - {album}",
   defaultIgnoredTags: ["bandcamp", "music"],
   tagCandidates: bandcampTagCandidates,
 };

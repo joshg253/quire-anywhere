@@ -1,6 +1,6 @@
 // Spotify adapter: album and playlist pages (/album/<id>, /playlist/<id>) in the web player. The page has no usable meta tags, so
-// extract() reads the header text, which looks like "Album\n<name>\n<artist>\n<artist>\n•\n2016\n•\n18 songs\n, \n1 hr 36 min". A playlist
-// has no artist or year (the playlistArtist setting stands in); its length follows "<n> songs" the same way.
+// extract() reads the header text, which looks like "Album\n<name>\n<artist>\n•\n<artist>\n•\n2016\n•\n18 songs\n, \n1 hr 36 min".
+// A playlist has no artist or year (the playlistArtist setting stands in); its length follows "<n> songs" the same way.
 
 // Injected into the page with chrome.scripting, so it must stay self-contained (no references outside this function).
 function extractSpotifyData() {
@@ -10,8 +10,12 @@ function extractSpotifyData() {
   if (lines.length < 2 || (!isPlaylist && dot < 2)) {
     return null;
   }
-  // First line: the type (Album, Single, EP, Playlist), then the name. On albums the artists follow, up to the first dot.
-  const artists = isPlaylist ? [] : lines.slice(2, dot);
+  // First line: the type (Album, Single, EP, Playlist), then the name. On albums the artists follow, up to the dot before the year; several
+  // artists are separated by dots or commas of their own.
+  const songs = lines.findIndex((line, i) => i > 1 && /^\d[\d,]* songs?\b/.test(line));  // the header ends here
+  const yearLine = lines.findIndex((line, i) => i > 2 && (songs < 0 || i < songs) && lines[i - 1] === "•" && /^(19|20)\d\d$/.test(line));
+  const artistsEnd = yearLine > 0 ? yearLine - 1 : dot;
+  const artists = isPlaylist ? [] : [...new Set(lines.slice(2, artistsEnd).filter(line => line !== "•" && line !== ","))];
   // The total length follows "<n> songs", e.g. "18 songs , 1 hr 36 min" ("about 1 hr 45 min" on playlists)
   const length = lines.slice(0, 30).join(" ").match(/\d[\d,]* songs?\W+(?:about\s+)?((?:\d+ (?:hr|min|sec)\s*)+)/)?.[1] ?? "";
   const hours = length.match(/(\d+) hr/)?.[1];
@@ -23,8 +27,8 @@ function extractSpotifyData() {
   return {
     name: lines[1],
     isPlaylist,
-    artist: artists[0] ?? null,
-    year: isPlaylist ? null : Number(lines[dot + 1]) || null,
+    artist: artists.join(", ") || null,
+    year: isPlaylist ? null : Number(lines[artistsEnd + 1]) || null,
     releaseDate: isNaN(month) ? null : new Date(Date.UTC(Number(fullDate[3]), month, Number(fullDate[2]))).toISOString().slice(0, 10),
     hours: hours ? Number(hours) : 0,
     minutes: minutes ? Number(minutes) : 0,
@@ -60,7 +64,7 @@ function enrichSpotifyData(data, options, now = new Date()) {
 // Values for the title and custom field templates; a playlist's "artist" is the playlistArtist setting.
 function spotifyValues(data, options) {
   const artist = data.isPlaylist ? options.playlistArtist : data.artist;
-  return {name: data.name, artist, year: data.year, duration: formatDuration(data)};
+  return {name: data.name, album: data.name, artist, year: data.year, duration: formatDuration(data)};
 }
 
 // Spotify content pages don't need a query, and share links add tracking (si, autoplay_ok, utm_*, context, nd), so all of it goes.
@@ -90,7 +94,7 @@ export const SpotifyAdapter = {
   options: [{key: "playlistArtist", label: "Artist for playlists", default: "Playlist"}],
   extract: extractSpotifyData,
   values: spotifyValues,
-  variables: ["title", "name", "artist", "year", "duration"],
+  variables: ["title", "name", "album", "artist", "year", "duration"],
   defaultTitle: "{duration} {artist} – {name} [{year}]",
   enrich: enrichSpotifyData,
 };
