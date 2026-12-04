@@ -10,6 +10,10 @@ import {LinksIgnoreService} from "../../modules/links.ignore.service.js";
 
 $('#version').text(ChromeService.getVersionName());
 
+// The open tab is kept in the URL, so a reload stays on it
+$('a[data-toggle="tab"]').on("shown.bs.tab", e => history.replaceState(null, "", e.target.getAttribute("href")))
+    .filter((i, tab) => tab.getAttribute("href") === location.hash).tab("show");
+
 $('#proj-select').on('change', function () {
   hideProjectRequired();
 });
@@ -52,10 +56,16 @@ async function initialize() {
   if (defaultOrgId && defaultProjId) {
     $("#proj-select").val(`${defaultOrgId}/${defaultProjId}`);
   }
+  // Nothing saved, or the saved project is no longer available
+  const missing = !$("#proj-select").val();
+  if (missing) {
+    $("#proj-option-default").prop("selected", true);
+    $('a[href="#tab-global"]').tab("show");  // where the "select a project" warning is
+  }
   showDefaultProjectSelect();
   await initializeSiteRules();
   await renderAdapters();
-  validateDefaultProjectSelect(!(defaultOrgId || defaultProjId));
+  validateDefaultProjectSelect(missing);
 }
 
 function showDefaultProjectSelect() {
@@ -334,11 +344,48 @@ function buildSitesEditor(adapter) {
   render();
   return $('<div class="mb-3">')
       .append($("<h6>Sites</h6>"))
-      .append($('<p class="small text-muted">Tasks from these sites go to the chosen project. "Default" uses a matching Site Rule, ' +
-          'or else the default project, so none of these need to be added to Site Rules.</p>'))
+      .append(buildHelp("Sites", "Tasks from these sites go to the chosen project.",
+          '"Default" uses a matching Site Rule, or else the default project, so none of these need to be added to Site Rules.'))
       .append($('<table class="table table-sm">').append(rows))
       .append($('<div class="input-group">').append(hostInput).append($('<div class="input-group-append">').append(addButton)))
       .append(invalid);
+}
+
+// One line of help; the longer explanation stays behind a "?" button.
+function buildHelp(topic, summary, details) {
+  const more = $('<p class="small text-muted collapse">').text(details);
+  const button = $('<button type="button" class="badge badge-pill badge-light border ml-1" aria-expanded="false">?</button>')
+      .attr("aria-label", `More about ${topic}`)
+      .on("click", () => more.collapse("toggle"));
+  more.on("show.bs.collapse hide.bs.collapse", e => button.attr("aria-expanded", e.type === "show"));
+  return $("<div>").append($('<p class="small text-muted mb-2">').text(summary).append(button)).append(more);
+}
+
+// A part of an adapter card that starts collapsed; its header shows how many entries it holds.
+function buildSection(title) {
+  const header = $('<button type="button" class="btn btn-sm btn-light btn-block text-left" aria-expanded="false">');
+  const content = $('<div class="pt-2">');
+  const wrapper = $('<div class="collapse">').append(content);
+  let open = false;
+  let count = 0;
+  const label = () => header.text(`${open ? "▾" : "▸"} ${title} (${count})`).attr("aria-expanded", open);
+  header.on("click", () => wrapper.collapse("toggle"));
+  // The events of collapses inside (the help text) and around (the category) bubble, so only the section's own count
+  wrapper.on("show.bs.collapse hide.bs.collapse", e => {
+    if (e.target === wrapper[0]) {
+      open = e.type === "show";
+      label();
+    }
+  });
+  label();
+  return {
+    element: $('<div class="mb-2">').append(header).append(wrapper),
+    content,
+    setCount(value) {
+      count = value;
+      label();
+    },
+  };
 }
 
 function placeholderHint(adapter) {
@@ -360,9 +407,13 @@ function buildFieldsEditor(adapter) {
   const nameInput = $('<input type="text" class="form-control" placeholder="Field name, e.g. Year">');
   const templateInput = $('<input type="text" class="form-control" placeholder="Value, e.g. {year}">');
 
+  const section = buildSection("Custom Fields");
+
   async function render() {
     rows.empty();
-    for (const field of (await AdapterSettingsService.get(adapter)).fields) {
+    const {fields} = await AdapterSettingsService.get(adapter);
+    section.setCount(fields.length);
+    for (const field of fields) {
       const removeButton = $('<button type="button" class="btn btn-sm btn-outline-secondary">Remove</button>').on("click", async () => {
         await updateAdapterSettings(adapter, s => s.fields = s.fields.filter(other => other.name !== field.name));
         await render();
@@ -390,13 +441,13 @@ function buildFieldsEditor(adapter) {
   });
 
   render();
-  return $('<div class="mb-3">')
-      .append($("<h6>Custom Fields</h6>"))
-      .append($('<p class="small text-muted">').text("Single-line text fields to fill in, matched by the field's name in the task's project. " +
-          placeholderHint(adapter)))
+  section.content
+      .append(buildHelp("Custom Fields", "Single-line text fields to fill in.",
+          "Matched by the field's name in the task's project. " + placeholderHint(adapter)))
       .append($('<table class="table table-sm">').append(rows))
       .append($('<div class="input-group">').append(nameInput).append(templateInput)
           .append($('<div class="input-group-append">').append(addButton)));
+  return section.element;
 }
 
 function buildAdapterOption(adapter, option, value) {
@@ -418,13 +469,16 @@ const byText = (a, b) => a.localeCompare(b, undefined, {sensitivity: "base"});
 
 // Ignored tags as removable chips, kept sorted alphabetically; the input adds one or several (comma separated).
 function buildIgnoredTagsEditor(adapter, settings) {
-  const chips = $('<div class="d-flex flex-wrap mb-2">');
+  const section = buildSection("Ignored Tags");
+  const chips = $('<div class="d-flex flex-wrap mb-2" style="max-height: 12rem; overflow-y: auto;">');
   const input = $('<input type="text" class="form-control" placeholder="e.g. music, album">');
 
   function render(tags) {
+    section.setCount(tags.length);
     chips.empty();
     for (const tag of tags) {
-      const remove = $('<button type="button" class="close float-none ml-2 text-white" aria-label="Remove">&times;</button>').on("click", async () => {
+      const label = '<button type="button" class="close float-none ml-2 text-white" aria-label="Remove">&times;</button>';
+      const remove = $(label).on("click", async () => {
         await updateAdapterSettings(adapter, s => s.ignoredTags = s.ignoredTags.filter(other => other !== tag));
         render(tags.filter(other => other !== tag));
       });
@@ -455,14 +509,14 @@ function buildIgnoredTagsEditor(adapter, settings) {
     }
   });
   render([...settings.ignoredTags].sort(byText));
-  return $('<div class="form-group">')
-      .append($("<label>Ignored Tags</label>"))
+  section.content
+      .append(buildHelp("Ignored Tags", "Page tags to skip entirely.",
+          "Not case sensitive. They are neither applied nor listed under \"Tags:\" in the description."))
       .append(chips)
       .append($('<div class="input-group">').append(input)
           .append($('<div class="input-group-append">')
-              .append($('<button type="button" class="btn btn-outline-primary">Add</button>').on("click", add))))
-      .append($('<small class="form-text text-muted">').text("Page tags to skip entirely (not case sensitive). " +
-          "They are neither applied nor listed under \"Tags:\" in the description."));
+              .append($('<button type="button" class="btn btn-outline-primary">Add</button>').on("click", add))));
+  return section.element;
 }
 
 // Your tag first, then the page texts that map to it ("; " separated, since locations like "Los Angeles, California" contain commas).
@@ -486,6 +540,8 @@ async function buildAliasEditor(adapter) {
   const filter = $('<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter aliases">')
       .on("input", () => render());
 
+  const section = buildSection("Tag Aliases");
+
   // Matching is by exact text, so the order never changes behavior: list by tag A-Z and let the filter narrow a long list.
   async function render() {
     rows.empty();
@@ -495,6 +551,7 @@ async function buildAliasEditor(adapter) {
       const key = alias.tag.toLowerCase();
       groups.set(key, {tag: groups.get(key)?.tag ?? alias.tag, texts: [...(groups.get(key)?.texts ?? []), alias.text]});
     }
+    section.setCount(groups.size);
     const shown = [...groups.values()].sort((a, b) => byText(a.tag, b.tag))
         .filter(group => !needle || `${group.tag} ${group.texts.join(" ")}`.toLowerCase().includes(needle));
     for (const group of shown) {
@@ -531,15 +588,17 @@ async function buildAliasEditor(adapter) {
   });
 
   await render();
-  return $("<div>")
-      .append($("<h6>Tag Aliases</h6>"))
-      .append($("<p class=\"small text-muted\">When a page's tag or location matches one of the page texts (not case sensitive; separate " +
-          "several with \";\"), your tag is used instead; list several tags separated by \",\" to apply them all. A multi-word page tag " +
-          "with no match is split into known tags or aliases (\"psychedelic indie rock\") only if every part matches. A matching whole " +
-          "location line like \"Los Angeles, California\" is used before its parts, so it never falls back to just \"California\".</p>"))
+  section.content
+      .append(buildHelp("Tag Aliases", "Page texts that are replaced by your tag.",
+          "When a page's tag or location matches one of the page texts (not case sensitive; separate several with \";\"), " +
+          "your tag is used instead; list several tags separated by \",\" to apply them all. " +
+          "A multi-word page tag with no match is split into known tags " +
+          "or aliases (\"psychedelic indie rock\") only if every part matches. A matching whole location line like " +
+          "\"Los Angeles, California\" is used before its parts, so it never falls back to just \"California\"."))
       .append(filter)
       .append($('<div style="max-height: 20rem; overflow-y: auto;">').append($('<table class="table table-sm">').append(rows)))
       .append($('<div class="input-group mb-3">').append(tagInput).append(textInput)
           .append($('<div class="input-group-append">').append(addButton)))
       .append(invalid);
+  return section.element;
 }
