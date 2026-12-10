@@ -14,3 +14,19 @@ Settings has two tabs: Global (default project, Site Rules, Add Links) and Adapt
 `tools/retitle-bandcamp.mjs` renames a project's Bandcamp tasks from "Album | Artist" (label pages: "Album | Artist | Label") to "Artist - Album" (dry run unless given `--apply`; usage in the comments at the top of the file).
 
 `tools/batch-enrich-bandcamp.mjs` is a standalone Node script (not part of the extension) that moves Bandcamp tasks from an inbox project into your Bandcamp project and enriches them like the extension does. It is a dry run unless given `--apply`; see the comments at the top of the file.
+
+## OAuth relay deployment
+
+`quire-anywhere/` contains the TypeScript Vercel Functions for OAuth code exchange and token refresh. The extension uses
+`chrome.identity.launchWebAuthFlow` and validates OAuth `state` locally; the API keeps no login session or handoff data. Set the Vercel
+project root to this directory and configure:
+
+- `QUIRE_CLIENT_SECRET`: the Quire OAuth app client secret.
+- `QUIRE_CLIENT_ID`: the same Quire OAuth app client ID configured in `app/modules/app.config.js`.
+
+Register the redirect URL in the Quire OAuth app. The extension supplies its Chrome identity redirect URL during token exchange, and Quire
+validates it against the authorization code. Use the published extension ID for production; unpacked installs have a different ID, so a fresh login from one fails unless its
+manifest has the store listing's public key as `key` (don't commit it).
+The relay accepts CORS requests from Chrome extension origins, so no separate origin setting is needed. If you deploy the API elsewhere, update `app/modules/app.config.js`
+and its host permission in `app/manifest.json`. Run `npm install` and `npm run typecheck` in `quire-anywhere/`. The extension source remains
+JavaScript and has no build step. Never commit environment values.

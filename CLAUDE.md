@@ -11,9 +11,10 @@ General working style, git, and model rules live in `~/.claude/CLAUDE.md` (the c
   (`content.utils.js`, `links.collector.js`, `google.docs.utils.js`); `app/models/` holds data models; `app/scripts/content.js` is the
   content-script entry point.
 - `app/libraries/` is vendored third-party code (jQuery, Bootstrap, Font Awesome). Never edit it.
-- `quire-anywhere/` is the PHP OAuth relay hosted on zicy.net. `app.secret.php` holds the client secret and is gitignored; never read,
-  print, or commit it.
-- No build step, package manager, or test suite. Verify by reloading the unpacked extension in `chrome://extensions`.
+- `quire-anywhere/` contains the TypeScript Vercel OAuth API. The client secret belongs in Vercel environment variables; never read,
+  print, or commit secret values.
+- `app/` has no build step or package manager; verify extension changes by reloading the unpacked extension in `chrome://extensions`.
+  The Vercel API under `quire-anywhere/` uses TypeScript and npm.
 
 ## Core rules
 - Deferred work goes in `tmp/TODO.md` (untracked).
@@ -48,8 +49,7 @@ General working style, git, and model rules live in `~/.claude/CLAUDE.md` (the c
 - Sourcery posts review comments on PRs here.
 - Docs-only changes (and supplemental scripts) go straight to `develop` with no PR.
 - Update `README.md` for user-visible changes.
-- Upstream's Vercel OAuth relay change (`upstream/develop`) is on hold: don't merge or fast-forward it until zicy.net login breaks or the
-  extension needs an update.
+- The OAuth relay (`quire-anywhere.hunterwilhelm.com`) and the Web Store listing belong to the upstream author; we can't deploy or publish them.
 
 ## Review rules
 This project uses the global independent review (`pr-review` skill). The reviewer checks the diff against the Core rules above, chiefly:
