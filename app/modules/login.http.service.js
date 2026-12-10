@@ -27,7 +27,7 @@ export class LoginHttpService {
 
   static async post(url, formData) {
     try {
-      const response = await fetch(url, {method: "POST", body: formData});
+      const response = await fetch(url, {method: "POST", body: formData, signal: AbortSignal.timeout(30000)});
       if (!response.ok) return AppConfig.httpError;
       try {
         return await response.json();

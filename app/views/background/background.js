@@ -122,8 +122,9 @@ function scheduleTokenRefresh(expiresInDate) {
 
 function onAlarmHandler(alarm) {
   if (alarm.name === REFRESH_ALARM) {
-    new LoginDataService().attemptRefreshToken(function (loggedIn) {
-      if (!loggedIn) {
+    new LoginDataService().attemptRefreshToken(async function (loggedIn) {
+      // no refresh token means logged out: nothing to retry
+      if (!loggedIn && await StorageService.readLocal(StorageConstants.QUIRE.REFRESH_TOKEN)) {
         console.log(">> ERROR: Could not refresh token, retrying...");
         chrome.alarms.create(REFRESH_ALARM, {delayInMinutes: REFRESH_RETRY_MINUTES});
       }

@@ -1,4 +1,5 @@
 import {StorageService} from "../../modules/storage.service.js";
+import {AppConfig} from "../../modules/app.config.js";
 import {LoginDataService} from "../../modules/login.data.service.js";
 import {ApiDataService} from "../../modules/api.data.service.js";
 import {TranslationService} from "../../modules/translation.service.js";
@@ -155,8 +156,7 @@ document.querySelector("#login-button").addEventListener("click", function () {
       return;
     }
     if (response?.loginError) {
-      const redirectUriError = "invalid_request: The 'redirect_uri' parameter does not match a valid url for the application.";
-      errorElement.textContent = response.loginError.includes(redirectUriError)
+      errorElement.textContent = response.loginError.includes(AppConfig.redirectUriError)
           ? "The redirect URI is misconfigured, please contact a developer to fix it"
           : response.loginError;
     }

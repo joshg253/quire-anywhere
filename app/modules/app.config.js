@@ -5,6 +5,8 @@ export class AppConfig {
   static tokenUrl = `${this.apiUrl}/token`;
   static refreshUrl = `${this.apiUrl}/refresh`;
 
+  static redirectUriError = "invalid_request: The 'redirect_uri' parameter does not match a valid url for the application.";
+
   static jsonError = {status: "json-error"};
   static httpError = {status: "http-error"};
 
