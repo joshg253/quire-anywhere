@@ -1,4 +1,5 @@
 import {StorageService} from "../../modules/storage.service.js";
+import {AppConfig} from "../../modules/app.config.js";
 import {LoginDataService} from "../../modules/login.data.service.js";
 import {ApiDataService} from "../../modules/api.data.service.js";
 import {TranslationService} from "../../modules/translation.service.js";
@@ -147,7 +148,19 @@ settingsButton.on('click', function() {
 });
 
 document.querySelector("#login-button").addEventListener("click", function () {
-  loginDataService.askQuireToGrantAccess();
+  const errorElement = document.querySelector("#login-error");
+  errorElement.textContent = "";
+  chrome.runtime.sendMessage({login: true}, response => {
+    if (chrome.runtime.lastError) {
+      errorElement.textContent = chrome.runtime.lastError.message;
+      return;
+    }
+    if (response?.loginError) {
+      errorElement.textContent = response.loginError.includes(AppConfig.redirectUriError)
+          ? "The redirect URI is misconfigured, please contact a developer to fix it"
+          : response.loginError;
+    }
+  });
 });
 
 // hide instead of delete warns

@@ -24,10 +24,6 @@ export class StorageConstants {
     static SESSION = {
         PENDING_LINKS: "pending_links_",  // + the dialog's id, so two open dialogs never share a batch
     };
-    static LOGIN = {
-        ATTEMPTING: 'login_attempting',
-        TRIES: 'login_tries',
-    };
     static TRUE = "true";
     static FALSE = "false";
     static CONFIG = {
