@@ -51,12 +51,15 @@ function enrichBandcampData(data, options, now = new Date()) {
 // (for aliases), then its parts, then the state abbreviation.
 function bandcampTagCandidates(data) {
   const parts = (data.location ?? "").split(",").map(part => part.trim()).filter(Boolean);
-  const tags = [...data.tags];
+  // Some pages show tags as hashtags ("#noise")
+  const tags = data.tags.map(tag => tag.trim().replace(/^#+/, "").trim()).filter(Boolean);
   const last = tags[tags.length - 1];
   if (last && parts.some(part => part.toLowerCase() === last.toLowerCase())) {
     tags.pop();
   }
-  const stateAbbreviation = US_STATE_ABBREVIATIONS[parts[1]?.toLowerCase()];
+  // "City, State", or just "State"
+  const stateName = (parts.length > 1 ? parts[1] : parts[0])?.toLowerCase();
+  const stateAbbreviation = Object.hasOwn(US_STATE_ABBREVIATIONS, stateName) ? US_STATE_ABBREVIATIONS[stateName] : null;
   const location = [...(parts.length > 1 ? [data.location] : []), ...parts, ...(stateAbbreviation ? [stateAbbreviation] : [])];
   return {location, tags};
 }
