@@ -58,7 +58,8 @@ function bandcampTagCandidates(data) {
     tags.pop();
   }
   // "City, State", or just "State"
-  const stateAbbreviation = US_STATE_ABBREVIATIONS[(parts.length > 1 ? parts[1] : parts[0])?.toLowerCase()];
+  const stateName = (parts.length > 1 ? parts[1] : parts[0])?.toLowerCase();
+  const stateAbbreviation = Object.hasOwn(US_STATE_ABBREVIATIONS, stateName) ? US_STATE_ABBREVIATIONS[stateName] : null;
   const location = [...(parts.length > 1 ? [data.location] : []), ...parts, ...(stateAbbreviation ? [stateAbbreviation] : [])];
   return {location, tags};
 }

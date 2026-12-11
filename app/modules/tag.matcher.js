@@ -72,9 +72,11 @@ export class TagMatcher {
   // the location's tag first (first candidate that exists), then the page tags left to right. Tags are matched whole (or by alias); a
   // multi-word page tag with no match is split into known pieces if every piece resolves, else listed as unmatched.
   static match(candidates, libraryTags, aliases = [], ignored = []) {
-    const ignoredKeys = new Set(ignored.map(TagMatcher.normalize));
+    // Saved rules written with a leading "#" (as some pages show tags) still match the stripped page tags
+    const unhash = text => text.trim().replace(/^#+/, "");
+    const ignoredKeys = new Set(ignored.map(text => TagMatcher.normalize(unhash(text))));
     const isIgnored = text => ignoredKeys.has(TagMatcher.normalize(text));
-    const aliasMap = new Map(aliases.map(alias => [alias.text.trim().toLowerCase(), alias.tag]));
+    const aliasMap = new Map(aliases.map(alias => [unhash(alias.text).toLowerCase(), alias.tag]));
     const index = new Map();
     for (const tag of libraryTags) {
       const key = TagMatcher.normalize(tag.name);
