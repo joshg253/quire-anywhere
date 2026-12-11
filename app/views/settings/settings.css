@@ -1,0 +1,4 @@
+/* Bootstrap's container steps its width by breakpoint; this one fills a narrow window and stops at a readable width */
+.settings-container {
+  max-width: 720px;
+}
