@@ -6,7 +6,7 @@ export function collectLinks(selectionOnly) {
   const here = location.href.split("#")[0];
   const found = new Map();
   // Lazy loaders keep a not-yet-loaded player's address in a data attribute
-  const players = ["src", "data-src", "data-lazy-src"].map(attr => `iframe[${attr}*="bandcamp.com/EmbeddedPlayer"]`);
+  const players = ["src", "data-src", "data-lazy-src"].map(attr => `iframe[${attr}*="bandcamp.com/EmbeddedPlayer" i]`);
   for (const node of document.querySelectorAll(["a[href]", ...players].join())) {
     if (selectionOnly && !(selection && selection.rangeCount > 0 && selection.containsNode(node, true))) {
       continue;
